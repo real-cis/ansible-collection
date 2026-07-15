@@ -1,0 +1,30 @@
+---
+- name: Provision BetterEdge TED
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Notify about wait time
+      debug:
+        msg: "Creating TED, this may take a few minutes."
+
+    - name: Create a new Trusted Execution Domain (TED)
+      realcis.betteredge.ted_vm:
+        platform_url: "https://platform.betteredge.cloud:4000"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        project_id: "cc8882e2-baf0-4493-aec6-15f79fc5eb6b"
+        os_name: "{{ os_name }}"
+        vcpu: "{{ vcpu | int }}"
+        memory_gb: "{{ memory_gb | int }}"
+        storage_gb: "{{ storage_gb | int }}"
+        description: "{{ description }}"
+        include_ssh_keys: "{{ include_ssh_keys }}"
+        public_ssh_keys: "{{ public_ssh_keys | default([]) }}"
+        password: "{{ password }}"
+        job_wait: true
+      register: vm_result
+
+    - name: Show VM details
+      debug:
+        var: vm_result.vm_details
