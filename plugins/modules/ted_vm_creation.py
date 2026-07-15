@@ -6,9 +6,8 @@
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
-import time
 from ansible.module_utils.basic import AnsibleModule
-from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api
+from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api, poll_job
 
 def run_module():
     module_args=dict(
@@ -63,23 +62,12 @@ def run_module():
     if not module.params['job_wait']:
         module.exit_json(changed=True, vm_details=create_vm_response, msg="TED creation started.")
 
-    max_attempts = 30
-    for attempt in range(max_attempts):
-        time.sleep(10)
+    def on_completed(journal):
+        vm_id = journal.get('resourceId')
+        vm_status = call_betteredge_api(module, f'/api/lookup/vms/{vm_id}', 'GET')
+        module.exit_json(changed=True, vm_details=vm_status, msg="TED successfully created.")
 
-        journal = call_betteredge_api(module, f'/api/journal/job/{job_id}', 'GET')
-
-        status = journal.get('jobStatus')
-
-        if status == 'COMPLETED':
-            vm_id = journal.get('resourceId')
-            vm_status = call_betteredge_api(module, f'/api/lookup/vms/{vm_id}', 'GET')
-            module.exit_json(changed=True, vm_details=vm_status, msg="TED successfully created.")
-
-        if status == 'FAILED':
-            module.fail_json(msg="TED creation failed.", job_status=journal)
-
-    module.fail_json(msg="Timeout.", job_id=job_id, last_status=status)
+    poll_job(module, job_id, "TED creation failed.", on_completed)
 
 if __name__ == '__main__':
     run_module()

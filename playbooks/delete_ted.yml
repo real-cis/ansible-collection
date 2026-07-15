@@ -1,0 +1,22 @@
+---
+- name: Delete BetterEdge TED
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Notify about wait time
+      debug:
+        msg: "Removing TED, this may take a few minutes."
+
+    - name: Delete a Trusted Execution Domain (TED)
+      realcis.betteredge.ted_vm_delete:
+        platform_url: "https://platform.betteredge.cloud:4000"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        vm_id: "{{ vm_id }}"
+        job_wait: true
+      register: vm_result
+
+    - name: Show removed VM details
+      debug:
+        msg: "{{ vm_result.msg }} (vm_id: {{ vm_result.vm_id }})"
