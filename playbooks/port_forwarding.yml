@@ -1,0 +1,26 @@
+---
+- name: Manage Port Forwarding Rule
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Notify about wait time
+      debug:
+        msg: "Updating port forwarding rules ({{ action }} port {{ port }}/{{ protocol | default('tcp') }})."
+
+    - name: Add, remove or update a port forwarding rule
+      realcis.betteredge.update_ted_port_forwarding:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        vm_id: "{{ vm_id }}"
+        action: "{{ action }}"
+        port: "{{ port }}"
+        protocol: "{{ protocol | default('tcp') }}"
+        old_port: "{{ old_port | default(omit) }}"
+        job_wait: true
+      register: pf_result
+
+    - name: Show port forwarding rules
+      debug:
+        var: pf_result.port_forwarding_rules

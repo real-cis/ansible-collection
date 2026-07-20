@@ -6,6 +6,89 @@
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
+DOCUMENTATION = r'''
+---
+module: create_ted
+description:
+  - Create a Trusted Execution Domain (TED) on the BetterEdge platform
+options:
+  platform_url:
+    description: Base URL of the BetterEdge platform API.
+    type: str
+    required: true
+  api_token:
+    description: API token used to authenticate with the BetterEdge platform (sent as the X-Token header).
+    type: str
+    required: true
+  project_id:
+    description: UUID of the project the TED will be created in.
+    type: str
+    required: true
+  os_name:
+    description: Operating system image to use. Must be one of the values returned by the platform's config endpoint.
+    type: str
+    required: true
+  password:
+    description: Password for the default user. Required by the platform API regardless of I(include_ssh_keys).
+    type: str
+    required: true
+  description:
+    description: Free-text description for the created TED.
+    type: str
+    required: true
+  vcpu:
+    description: Number of vCPUs. Must be one of the values returned by the platform's config endpoint.
+    type: int
+    required: true
+  memory_gb:
+    description: Memory size in GB. Must be one of the values returned by the platform's config endpoint.
+    type: int
+    required: true
+  storage_gb:
+    description: Storage size in GB. Must be one of the values returned by the platform's config endpoint.
+    type: int
+    required: true
+  include_ssh_keys:
+    description: Whether to also grant SSH access via I(public_ssh_keys), in addition to the password.
+    type: bool
+    default: false
+  public_ssh_keys:
+    description: List of SSH public keys to authorize. Required when I(include_ssh_keys) is C(true).
+    type: list
+    elements: str
+    default: []
+  job_wait:
+    description: Whether to wait for the provisioning job to complete before returning.
+    type: bool
+    default: true
+author:
+  - real-cis
+'''
+
+EXAMPLES = r'''
+- name: Create a new Trusted Execution Domain (TED)
+  realcis.betteredge.create_ted:
+    platform_url: "https://platform.betteredge.cloud:4000"
+    api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+    project_id: "cc8882e2-baf0-4493-aec6-15f79fc5eb6b"
+    os_name: "Ubuntu-26"
+    vcpu: 2
+    memory_gb: 2
+    storage_gb: 50
+    description: "Create TED"
+    include_ssh_keys: false
+    password: "{{ vm_password }}"
+    job_wait: true
+  register: vm_result
+'''
+
+RETURN = r'''
+vm_details:
+  description: Details of the created VM as returned by the BetterEdge platform.
+  returned: success
+  type: dict
+'''
+
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api, poll_job
 

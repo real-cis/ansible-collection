@@ -6,6 +6,50 @@
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
+DOCUMENTATION = r'''
+---
+module: delete_ted
+description:
+  - Delete a Trusted Execution Domain (TED) on the BetterEdge platform
+  - Idempotent - if the VM no longer exists, returns C(changed=false) instead of failing.
+options:
+  platform_url:
+    description: Base URL of the BetterEdge platform API.
+    type: str
+    required: true
+  api_token:
+    description: API token used to authenticate with the BetterEdge platform (sent as the X-Token header).
+    type: str
+    required: true
+  vm_id:
+    description: UUID of the TED to delete.
+    type: str
+    required: true
+  job_wait:
+    description: Whether to wait for the deletion job to complete before returning.
+    type: bool
+    default: true
+author:
+  - real-cis
+'''
+
+EXAMPLES = r'''
+- name: Delete a Trusted Execution Domain (TED)
+  realcis.betteredge.delete_ted:
+    platform_url: "https://platform.betteredge.cloud:4000"
+    api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+    vm_id: "9bf980e3-f691-4edf-b43a-eefc25f8c9f5"
+    job_wait: true
+  register: vm_result
+'''
+
+RETURN = r'''
+vm_id:
+  description: UUID of the deleted TED.
+  returned: success
+  type: str
+'''
+
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api, vm_still_exists, poll_job
 

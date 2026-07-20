@@ -42,7 +42,7 @@ def vm_still_exists(module, vm_id):
         )
     return True
 
-def poll_job(module, job_id, failed_msg, on_completed, success_check=None, max_attempts=30, interval=10):
+def poll_job(module, job_id, failed_msg, on_completed, success_check=None, max_attempts=60, interval=10):
     status = None
     for attempt in range(max_attempts):
         time.sleep(interval)

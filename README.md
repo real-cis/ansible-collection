@@ -4,22 +4,48 @@ Ansible collection to create and delete Trusted Execution Domains (TEDs) on the 
 
 ## Requirements
 
+- The BetterEdge platform URL, exported as an environment variable before running any playbook:
+
+  ```bash
+  export BETTEREDGE_PLATFORM_URL="<platform-url>"
+  ```
+
 - A BetterEdge API token, available via the BetterEdge platform. Export it as an
-  environment variable before running any playbook.
+  environment variable before running any playbook:
+
+  ```bash
+  export BETTEREDGE_API_TOKEN="<your-token>"
+  ```
+
+- For `create_ted`, the TED password also has to be exported as an environment variable.
+
+  ```bash
+  export TED_PASSWORD="<ted-password>"
+  ```
 
 
 ## Installation
 
-Build and install the collection locally:
+### Option 1: Build and install locally
 
 ```bash
 ansible-galaxy collection build --force
 ansible-galaxy collection install realcis-betteredge-1.0.0.tar.gz --force
 ```
 
+### Option 2: Install directly from the git repository
+
+```bash
+ansible-galaxy collection install git+https://gitlab.com/real-cis/libs/ansible-collection-realcis.git,main
+```
+
+(the part after the comma is the branch/tag/commit to install; see the
+[Ansible docs](https://docs.ansible.com/projects/ansible/latest/collections_guide/collections_installing.html#installing-a-collection-from-a-git-repository)
+for other refs and authentication options.)
+
 ## Modules
 
-### `realcis.betteredge.ted_vm_creation`
+### `realcis.betteredge.create_ted`
 
 Creates a new TED.
 
@@ -38,7 +64,7 @@ Creates a new TED.
 | `public_ssh_keys` | no (default `[]`) | List of SSH public keys. Required when `include_ssh_keys` is `true`. |
 | `job_wait` | no (default `true`) | Wait for the provisioning job to complete before returning. |
 
-### `realcis.betteredge.ted_vm_delete`
+### `realcis.betteredge.delete_ted`
 
 Deletes an existing TED.
 
@@ -49,24 +75,92 @@ Deletes an existing TED.
 | `vm_id` | yes | UUID of the VM to delete. |
 | `job_wait` | no (default `true`) | Wait for the deletion job to complete before returning. |
 
+### `realcis.betteredge.update_ted_port_forwarding`
+
+Adds, removes, or updates a port forwarding rule on an existing TED.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `vm_id` | yes | UUID of the VM to update. |
+| `action` | yes | One of `add`, `remove`, `update`. |
+| `port` | yes | Port to add/remove, or the new port when `action=update`. |
+| `protocol` | no (default `tcp`) | `tcp` or `udp`. |
+| `old_port` | only when `action=update` | The existing port being replaced. |
+| `job_wait` | no (default `true`) | Wait for the update job to complete before returning. |
+
 ## Usage
+
+The playbooks below are included in
+this collection only as runnable examples. In practice, it's possible to call the modules
+directly from your own playbooks instead.
 
 ### Create a TED
 
+#### Password only
+
 ```bash
 ansible-playbook playbooks/create_ted.yml \
+  -e "project_id=<betteredge_project_id>" \
+  -e "os_name=<os_nameOptions>" \
+  -e "vcpu=<vcpu_Options>" \
+  -e "memory_gb=<memory_gb_Options>" \
+  -e "storage_gb=<storage_gb_Options>" \
+  -e "description='TED description'" \
+  -e "include_ssh_keys=false"
+```
+
+#### With SSH key
+
+`TED_PASSWORD` is still required by the platform API even when using an SSH key.
+
+```bash
+ansible-playbook playbooks/create_ted.yml \
+  -e "project_id=<betteredge_project_id>" \
   -e "os_name=<os_nameOptions>" \
   -e "vcpu=<vcpu_Options>" \
   -e "memory_gb=<memory_gb_Options>" \
   -e "storage_gb=<storage_gb_Options>" \
   -e "description='TED description'" \
   -e "include_ssh_keys=true" \
-  -e "public_ssh_keys=['ssh-ed25519...']" \
-  -e "password=<password>"
+  -e "public_ssh_keys=['ssh-ed25519...']"
 ```
 
 ### Delete a TED
 
 ```bash
 ansible-playbook playbooks/delete_ted.yml -e "vm_id=<uuid-of-the-vm>"
+```
+
+### Manage port forwarding
+
+#### Add a rule
+
+```bash
+ansible-playbook playbooks/port_forwarding.yml \
+  -e "vm_id=<uuid-of-the-vm>" \
+  -e "action=add" \
+  -e "port=<port>" \
+  -e "protocol=<tcp|udp>"
+```
+
+#### Remove a rule
+
+```bash
+ansible-playbook playbooks/port_forwarding.yml \
+  -e "vm_id=<uuid-of-the-vm>" \
+  -e "action=remove" \
+  -e "port=<port>"
+```
+
+#### Update a rule
+
+```bash
+ansible-playbook playbooks/port_forwarding.yml \
+  -e "vm_id=<uuid-of-the-vm>" \
+  -e "action=update" \
+  -e "old_port=<old_port>" \
+  -e "port=<port>" \
+  -e "protocol=<tcp|udp>"
 ```

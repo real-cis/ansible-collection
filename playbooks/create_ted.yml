@@ -10,10 +10,10 @@
         msg: "Creating TED, this may take a few minutes."
 
     - name: Create a new Trusted Execution Domain (TED)
-      realcis.betteredge.ted_vm_creation:
-        platform_url: "https://platform.betteredge.cloud:4000"
+      realcis.betteredge.create_ted:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
         api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
-        project_id: "cc8882e2-baf0-4493-aec6-15f79fc5eb6b"
+        project_id: "{{ project_id }}"
         os_name: "{{ os_name }}"
         vcpu: "{{ vcpu | int }}"
         memory_gb: "{{ memory_gb | int }}"
@@ -21,7 +21,7 @@
         description: "{{ description }}"
         include_ssh_keys: "{{ include_ssh_keys }}"
         public_ssh_keys: "{{ public_ssh_keys | default([]) }}"
-        password: "{{ password }}"
+        password: "{{ lookup('env', 'TED_PASSWORD') }}"
         job_wait: true
       register: vm_result
 

@@ -10,8 +10,8 @@
         msg: "Removing TED, this may take a few minutes."
 
     - name: Delete a Trusted Execution Domain (TED)
-      realcis.betteredge.ted_vm_delete:
-        platform_url: "https://platform.betteredge.cloud:4000"
+      realcis.betteredge.delete_ted:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
         api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
         vm_id: "{{ vm_id }}"
         job_wait: true
