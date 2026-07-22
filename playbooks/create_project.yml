@@ -1,0 +1,18 @@
+---
+- name: Create BetterEdge Project
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Create a new project
+      realcis.betteredge.create_project:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        name: "{{ name }}"
+        description: "{{ description | default('') }}"
+      register: project_result
+
+    - name: Show created project
+      debug:
+        msg: "{{ project_result.msg }} (project_id: {{ project_result.project_id }})"

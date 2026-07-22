@@ -1,0 +1,17 @@
+---
+- name: Delete BetterEdge Project
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Delete a project
+      realcis.betteredge.delete_project:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        project_id: "{{ project_id }}"
+      register: project_result
+
+    - name: Show delete result
+      debug:
+        msg: "{{ project_result.msg }} (project_id: {{ project_result.project_id }})"

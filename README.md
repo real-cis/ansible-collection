@@ -1,6 +1,6 @@
 # Ansible Collection - realcis.betteredge
 
-Ansible collection to create and delete Trusted Execution Domains (TEDs) on the BetterEdge platform.
+Ansible collection to manage projects and Trusted Execution Domains (TEDs) on the BetterEdge platform.
 
 ## Requirements
 
@@ -44,6 +44,27 @@ ansible-galaxy collection install git+https://gitlab.com/real-cis/libs/ansible-c
 for other refs and authentication options.)
 
 ## Modules
+
+### `realcis.betteredge.create_project`
+
+Creates a new project.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `name` | yes | Project name (4-32 characters). |
+| `description` | no (default `''`) | Free-text description for the project. |
+
+### `realcis.betteredge.delete_project`
+
+Deletes an existing project.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `project_id` | yes | UUID of the project to delete. |
 
 ### `realcis.betteredge.create_ted`
 
@@ -92,9 +113,21 @@ Adds, removes, or updates a port forwarding rule on an existing TED.
 
 ## Usage
 
-The playbooks below are included in
-this collection only as runnable examples. In practice, it's possible to call the modules
-directly from your own playbooks instead.
+The playbooks below are included in this collection only as runnable examples. In practice, it's possible to call the modules directly from your own playbooks instead.
+
+### Create a project
+
+```bash
+ansible-playbook playbooks/create_project.yml \
+  -e "name='My Project Name'" \
+  -e "description='Project description'"
+```
+
+### Delete a project
+
+```bash
+ansible-playbook playbooks/delete_project.yml -e "project_id=<uuid-of-the-project>"
+```
 
 ### Create a TED
 

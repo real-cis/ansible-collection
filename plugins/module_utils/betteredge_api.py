@@ -24,10 +24,27 @@ def call_betteredge_api(module, endpoint, method, data=None):
             status=info['status'],
             endpoint=f"{method} {endpoint}"
         )
-    return json.loads(response.read())
+    body = response.read()
+    return json.loads(body) if body else None
 
 def vm_still_exists(module, vm_id):
     endpoint = f'/api/lookup/vms/{vm_id}'
+    headers = {"X-Token": module.params['api_token']}
+    full_url = module.params['platform_url'] + endpoint
+    response, info = fetch_url(module, full_url, headers=headers, method='GET')
+    if info['status'] == 404:
+        return False
+    if info['status'] == -1 or info['status'] >= 400:
+        body = info.get('body')
+        module.fail_json(
+            msg=body.decode('utf-8', errors='replace') if body else info.get('msg', 'Error'),
+            status=info['status'],
+            endpoint=f"GET {endpoint}"
+        )
+    return True
+
+def project_still_exists(module, project_id):
+    endpoint = f'/api/lookup/projects/{project_id}'
     headers = {"X-Token": module.params['api_token']}
     full_url = module.params['platform_url'] + endpoint
     response, info = fetch_url(module, full_url, headers=headers, method='GET')
