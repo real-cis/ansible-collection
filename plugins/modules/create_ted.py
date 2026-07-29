@@ -57,6 +57,16 @@ options:
     type: list
     elements: str
     default: []
+  module_id:
+    description: >-
+      UUID of the module to place the TED on. If omitted, the platform
+      chooses placement automatically.
+    type: str
+  server_id:
+    description: >-
+      UUID of the server to place the TED on. If omitted, the platform
+      chooses placement automatically.
+    type: str
   job_wait:
     description: Whether to wait for the provisioning job to complete before returning.
     type: bool
@@ -78,6 +88,23 @@ EXAMPLES = r'''
     description: "Create TED"
     include_ssh_keys: false
     password: "{{ vm_password }}"
+    job_wait: true
+  register: vm_result
+
+- name: Create a new TED on a specific module and server
+  realcis.betteredge.create_ted:
+    platform_url: "https://platform.betteredge.cloud:4000"
+    api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+    project_id: "cc8882e2-baf0-4493-aec6-15f79fc5eb6b"
+    os_name: "Ubuntu-26"
+    vcpu: 2
+    memory_gb: 2
+    storage_gb: 50
+    description: "Create TED"
+    include_ssh_keys: false
+    password: "{{ vm_password }}"
+    module_id: "5caca8dd-f263-434d-8413-2e5f538fb491"
+    server_id: "ba066822-ab7b-47e3-b1fd-7332762bc901"
     job_wait: true
   register: vm_result
 '''
@@ -105,6 +132,8 @@ def run_module():
             storage_gb=dict(type='int', required=True),
             include_ssh_keys=dict(type='bool', default=False),
             public_ssh_keys=dict(type='list', elements='str', default=[]),
+            module_id=dict(type='str'),
+            server_id=dict(type='str'),
             job_wait=dict(type='bool', default=True)
     )
     module=AnsibleModule(argument_spec=module_args)
@@ -123,6 +152,12 @@ def run_module():
         "publicSshKeys": module.params['public_ssh_keys'],
         "password": module.params['password']
     }
+
+    if module.params['module_id']:
+        data["moduleId"] = module.params['module_id']
+
+    if module.params['server_id']:
+        data["serverId"] = module.params['server_id']
 
     config = call_betteredge_api(module, '/api/vms/config', 'GET')
 

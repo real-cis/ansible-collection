@@ -83,6 +83,8 @@ Creates a new TED.
 | `password` | yes | Password for the default user. Required regardless of `include_ssh_keys`. |
 | `include_ssh_keys` | no (default `false`) | Also grant SSH access via `public_ssh_keys`. |
 | `public_ssh_keys` | no (default `[]`) | List of SSH public keys. Required when `include_ssh_keys` is `true`. |
+| `module_id` | no | UUID of the module to place the TED on. Omit (along with `server_id`) for automatic placement. |
+| `server_id` | no | UUID of the server to place the TED on. Omit (along with `module_id`) for automatic placement. |
 | `job_wait` | no (default `true`) | Wait for the provisioning job to complete before returning. |
 
 ### `realcis.betteredge.delete_ted`
@@ -119,7 +121,7 @@ The playbooks below are included in this collection only as runnable examples. I
 
 ```bash
 ansible-playbook playbooks/create_project.yml \
-  -e "name='My Project Name'" \
+  -e "name='Project Name'" \
   -e "description='Project description'"
 ```
 
@@ -158,6 +160,28 @@ ansible-playbook playbooks/create_ted.yml \
   -e "description='TED description'" \
   -e "include_ssh_keys=true" \
   -e "public_ssh_keys=['ssh-ed25519...']"
+```
+
+#### On a specific module/server
+
+By default the platform picks placement automatically. To choose it manually, pass `module_id`
+and `server_id`. To see the available modules/servers:
+
+```bash
+ansible-playbook playbooks/list_modules_and_servers.yml
+```
+
+```bash
+ansible-playbook playbooks/create_ted.yml \
+  -e "project_id=<betteredge_project_id>" \
+  -e "os_name=<os_nameOptions>" \
+  -e "vcpu=<vcpu_Options>" \
+  -e "memory_gb=<memory_gb_Options>" \
+  -e "storage_gb=<storage_gb_Options>" \
+  -e "description='TED description'" \
+  -e "include_ssh_keys=false" \
+  -e "module_id=<uuid-of-the-module>" \
+  -e "server_id=<uuid-of-the-server>"
 ```
 
 ### Delete a TED

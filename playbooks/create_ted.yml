@@ -22,6 +22,8 @@
         include_ssh_keys: "{{ include_ssh_keys }}"
         public_ssh_keys: "{{ public_ssh_keys | default([]) }}"
         password: "{{ lookup('env', 'TED_PASSWORD') }}"
+        module_id: "{{ module_id | default(omit) }}"
+        server_id: "{{ server_id | default(omit) }}"
         job_wait: true
       register: vm_result
 

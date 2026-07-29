@@ -1,0 +1,29 @@
+---
+- name: List BetterEdge Modules and Servers
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Get current user (for orgId)
+      ansible.builtin.uri:
+        url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}/api/user"
+        headers:
+          X-Token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        return_content: true
+      register: user_response
+
+    - name: Get available modules and servers
+      ansible.builtin.uri:
+        url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}/api/lookup/modules/selection?orgId={{ user_response.json.orgId }}"
+        headers:
+          X-Token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        return_content: true
+      register: modules_response
+
+    - name: Show modules and their servers
+      debug:
+        msg: >-
+          module_id: {{ item.moduleId }} - {{ item.name }} ({{ item.location }})
+          | servers: {{ item.servers | map(attribute='hostname') | zip(item.servers | map(attribute='serverId')) | list }}
+      loop: "{{ modules_response.json }}"
