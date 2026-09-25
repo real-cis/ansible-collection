@@ -113,6 +113,19 @@ Adds, removes, or updates a port forwarding rule on an existing TED.
 | `old_port` | only when `action=update` | The existing port being replaced. |
 | `job_wait` | no (default `true`) | Wait for the update job to complete before returning. |
 
+### `realcis.betteredge.update_ted_ssh_proxy`
+
+Enables or disables SSH Proxy Access on an existing TED. When enabled, the platform allocates a
+load balancer endpoint that forwards to port 22 of the TED, for clients
+without direct IPv6 connectivity.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `vm_id` | yes | UUID of the VM to update. |
+| `state` | no (default `present`) | `present` to enable, `absent` to disable. |
+
 ## Usage
 
 The playbooks below are included in this collection only as runnable examples. In practice, it's possible to call the modules directly from your own playbooks instead.
@@ -220,4 +233,22 @@ ansible-playbook playbooks/port_forwarding.yml \
   -e "old_port=<old_port>" \
   -e "port=<port>" \
   -e "protocol=<tcp|udp>"
+```
+
+### Manage SSH proxy access
+
+#### Enable
+
+```bash
+ansible-playbook playbooks/ssh_proxy.yml \
+  -e "vm_id=<uuid-of-the-vm>" \
+  -e "state=present"
+```
+
+#### Disable
+
+```bash
+ansible-playbook playbooks/ssh_proxy.yml \
+  -e "vm_id=<uuid-of-the-vm>" \
+  -e "state=absent"
 ```

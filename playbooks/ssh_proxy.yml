@@ -1,0 +1,22 @@
+---
+- name: Manage SSH Proxy Access
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Notify about the requested change
+      debug:
+        msg: "Setting SSH proxy access on TED {{ vm_id }} ({{ state | default('present') }})."
+
+    - name: Enable or disable SSH proxy access
+      realcis.betteredge.update_ted_ssh_proxy:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        vm_id: "{{ vm_id }}"
+        state: "{{ state | default('present') }}"
+      register: ssh_proxy_result
+
+    - name: Show SSH proxy details
+      debug:
+        var: ssh_proxy_result.ssh_proxy
