@@ -126,6 +126,51 @@ without direct IPv6 connectivity.
 | `vm_id` | yes | UUID of the VM to update. |
 | `state` | no (default `present`) | `present` to enable, `absent` to disable. |
 
+### `realcis.betteredge.create_loadbalancer_rule`
+
+Creates a load balancing rule across one or more TED backends. If an equivalent rule already
+exists, it is returned with `changed=false`. A TED can only be used once per backend port. A
+conflicting request fails and returns `conflicting_rule_id`.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `project_id` | yes | UUID of the project. |
+| `type` | no (default `TCP`) | `TCP` or `SNI`. |
+| `frontend_port` | only when `type=SNI` | Public-exposed port. |
+| `backend_port` | yes | Port on each backend TED that traffic is forwarded to. |
+| `backend_vm_ids` | yes | TED UUIDs to use as backends (at least one). |
+| `sni_key` | only when `type=SNI` | Domain for TLS routing. |
+| `proxy_protocol` | no (default `false`) | Send a PROXY v2 header to the backends. |
+| `timeout` | no (default `30`) | Timeout in seconds for each HTTP request to the BetterEdge API. |
+
+### `realcis.betteredge.update_loadbalancer_rule_backends`
+
+Replaces the backend TEDs of an existing load balancing rule. Some settings are fixed at
+creation. In order to change them, delete and recreate the rule. A TED can only be used once per
+backend port; a conflicting request fails and returns `conflicting_rule_id`.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `project_id` | yes | UUID of the project that owns the rule. |
+| `rule_id` | yes | UUID of the load balancing rule to update. |
+| `vm_ids` | yes | TED UUIDs that should back this rule, replacing the current list (at least one). |
+| `timeout` | no (default `30`) | Timeout in seconds for each HTTP request to the BetterEdge API. |
+
+### `realcis.betteredge.delete_loadbalancer_rule`
+
+Deletes a load balancing rule. Returns `changed=false` if it no longer exists.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `rule_id` | yes | UUID of the load balancing rule to delete. |
+| `timeout` | no (default `30`) | Timeout in seconds for each HTTP request to the BetterEdge API. |
+
 ## Usage
 
 The playbooks below are included in this collection only as runnable examples. In practice, it's possible to call the modules directly from your own playbooks instead.
@@ -172,7 +217,7 @@ ansible-playbook playbooks/create_ted.yml \
   -e "storage_gb=<storage_gb_Options>" \
   -e "description='TED description'" \
   -e "include_ssh_keys=true" \
-  -e "public_ssh_keys=['ssh-ed25519...']"
+  -e '{"public_ssh_keys": ["ssh-ed25519..."]}'
 ```
 
 #### On a specific module/server
@@ -251,4 +296,56 @@ ansible-playbook playbooks/ssh_proxy.yml \
 ansible-playbook playbooks/ssh_proxy.yml \
   -e "vm_id=<uuid-of-the-vm>" \
   -e "state=absent"
+```
+
+### Manage load balancing rules
+
+Add `-e "api_timeout=<seconds>"` to any of these commands to change the default 30s HTTP timeout.
+
+#### Create a TCP rule
+
+```bash
+ansible-playbook playbooks/loadbalancer_rule.yml \
+  -e "lb_action=create" \
+  -e "project_id=<uuid-of-the-project>" \
+  -e "type=TCP" \
+  -e "backend_port=<port>" \
+  -e '{"backend_vm_ids": ["<uuid-of-the-vm>", "<uuid-of-another-vm>"]}'
+```
+
+#### Create an SNI rule
+
+```bash
+ansible-playbook playbooks/loadbalancer_rule.yml \
+  -e "lb_action=create" \
+  -e "project_id=<uuid-of-the-project>" \
+  -e "type=SNI" \
+  -e "frontend_port=<port>" \
+  -e "backend_port=<port>" \
+  -e "sni_key=app.example.com" \
+  -e '{"backend_vm_ids": ["<uuid-of-the-vm>"]}'
+```
+
+#### Update a rule's backends
+
+```bash
+ansible-playbook playbooks/loadbalancer_rule.yml \
+  -e "lb_action=update_backends" \
+  -e "project_id=<uuid-of-the-project>" \
+  -e "rule_id=<uuid-of-the-rule>" \
+  -e '{"vm_ids": ["<uuid-of-the-vm>", "<uuid-of-another-vm>"]}'
+```
+
+#### Delete a rule
+
+```bash
+ansible-playbook playbooks/loadbalancer_rule.yml \
+  -e "lb_action=delete" \
+  -e "rule_id=<uuid-of-the-rule>"
+```
+
+#### List rules and load balancer config
+
+```bash
+ansible-playbook playbooks/list_loadbalancer_rules.yml -e "project_id=<uuid-of-the-project>"
 ```

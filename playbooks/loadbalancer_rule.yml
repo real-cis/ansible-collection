@@ -1,0 +1,62 @@
+---
+- name: Manage Load Balancing Rule
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Validate lb_action
+      assert:
+        that:
+          - lb_action in ['create', 'update_backends', 'delete']
+        fail_msg: "lb_action must be one of: create, update_backends, delete"
+
+    - name: Create the load balancing rule
+      realcis.betteredge.create_loadbalancer_rule:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        timeout: "{{ api_timeout | default(omit) }}"
+        project_id: "{{ project_id }}"
+        type: "{{ type | default('TCP') }}"
+        frontend_port: "{{ frontend_port | default(omit) }}"
+        backend_port: "{{ backend_port }}"
+        backend_vm_ids: "{{ backend_vm_ids }}"
+        sni_key: "{{ sni_key | default(omit) }}"
+        proxy_protocol: "{{ proxy_protocol | default(false) }}"
+      when: lb_action == 'create'
+      register: create_result
+
+    - name: Update the load balancing rule's backends
+      realcis.betteredge.update_loadbalancer_rule_backends:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        timeout: "{{ api_timeout | default(omit) }}"
+        project_id: "{{ project_id }}"
+        rule_id: "{{ rule_id }}"
+        vm_ids: "{{ vm_ids }}"
+      when: lb_action == 'update_backends'
+      register: update_result
+
+    - name: Delete the load balancing rule
+      realcis.betteredge.delete_loadbalancer_rule:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        timeout: "{{ api_timeout | default(omit) }}"
+        rule_id: "{{ rule_id }}"
+      when: lb_action == 'delete'
+      register: delete_result
+
+    - name: Show created rule
+      debug:
+        var: create_result.rule
+      when: lb_action == 'create'
+
+    - name: Show updated rule
+      debug:
+        var: update_result.rule
+      when: lb_action == 'update_backends'
+
+    - name: Show delete result
+      debug:
+        msg: "{{ delete_result.msg }}"
+      when: lb_action == 'delete'

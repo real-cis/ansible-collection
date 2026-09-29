@@ -1,0 +1,30 @@
+---
+- name: List Load Balancing Rules
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Get load balancing rules for the project
+      ansible.builtin.uri:
+        url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}/api/loadbalancer/rules?projectId={{ project_id }}"
+        headers:
+          X-Token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        return_content: true
+      register: rules_response
+
+    - name: Get the project's load balancer config (SNI domain, ports, addresses)
+      ansible.builtin.uri:
+        url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}/api/loadbalancer/config?projectId={{ project_id }}"
+        headers:
+          X-Token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        return_content: true
+      register: config_response
+
+    - name: Show rules
+      debug:
+        var: rules_response.json
+
+    - name: Show load balancer config
+      debug:
+        var: config_response.json
