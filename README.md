@@ -66,6 +66,20 @@ Deletes an existing project.
 | `api_token` | yes | API token (`X-Token` header). |
 | `project_id` | yes | UUID of the project to delete. |
 
+### `realcis.betteredge.update_project`
+
+Changes the name and/or description of an existing project. Omitted options keep their current
+value, and the project ID can't be changed. Returns `changed=false` if the project already has the
+requested values.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `project_id` | yes | UUID of the project to update. |
+| `name` | at least one of `name`/`description` | New project name (4-32 characters). |
+| `description` | at least one of `name`/`description` | New free-text description. |
+
 ### `realcis.betteredge.create_ted`
 
 Creates a new TED.
@@ -97,6 +111,18 @@ Deletes an existing TED.
 | `api_token` | yes | API token (`X-Token` header). |
 | `vm_id` | yes | UUID of the VM to delete. |
 | `job_wait` | no (default `true`) | Wait for the deletion job to complete before returning. |
+
+### `realcis.betteredge.update_ted_description`
+
+Changes the description of an existing TED. The description is the only TED setting that can be
+changed after creation. Returns `changed=false` if the TED already has that description.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `vm_id` | yes | UUID of the VM to update. |
+| `description` | yes | New free-text description. |
 
 ### `realcis.betteredge.update_ted_port_forwarding`
 
@@ -130,7 +156,9 @@ without direct IPv6 connectivity.
 
 Creates a load balancing rule across one or more TED backends. If an equivalent rule already
 exists, it is returned with `changed=false`. A TED can only be used once per backend port. A
-conflicting request fails and returns `conflicting_rule_id`.
+conflicting request fails and returns `conflicting_rule_id`. On the platform, a TED's SSH
+proxy access is a TCP rule to backend port 22 with that TED as its only backend, so it can be managed
+with either these modules or `update_ted_ssh_proxy`.
 
 | Parameter | Required | Description |
 |---|---|---|
@@ -189,6 +217,17 @@ ansible-playbook playbooks/create_project.yml \
 ansible-playbook playbooks/delete_project.yml -e "project_id=<uuid-of-the-project>"
 ```
 
+### Update a project
+
+```bash
+ansible-playbook playbooks/update_project.yml \
+  -e "project_id=<uuid-of-the-project>" \
+  -e "name='New name'" \
+  -e "description='New description'"
+```
+
+Pass only `name` or only `description` to keep the other one as it is.
+
 ### Create a TED
 
 #### Password only
@@ -246,6 +285,14 @@ ansible-playbook playbooks/create_ted.yml \
 
 ```bash
 ansible-playbook playbooks/delete_ted.yml -e "vm_id=<uuid-of-the-vm>"
+```
+
+### Update a TED's description
+
+```bash
+ansible-playbook playbooks/update_ted_description.yml \
+  -e "vm_id=<uuid-of-the-vm>" \
+  -e "description='New description'"
 ```
 
 ### Manage port forwarding

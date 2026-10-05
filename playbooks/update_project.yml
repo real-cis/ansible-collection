@@ -1,0 +1,19 @@
+---
+- name: Update BetterEdge Project
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Change the project's name and/or description
+      realcis.betteredge.update_project:
+        platform_url: "{{ lookup('env', 'BETTEREDGE_PLATFORM_URL') }}"
+        api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
+        project_id: "{{ project_id }}"
+        name: "{{ name | default(omit) }}"
+        description: "{{ description | default(omit) }}"
+      register: project_result
+
+    - name: Show updated project
+      debug:
+        msg: "{{ project_result.msg }} ({{ project_result.project }})"
