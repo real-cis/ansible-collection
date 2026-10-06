@@ -54,7 +54,7 @@ options:
   sni_key:
     description: >-
       SNI domain used for TLS routing (e.g. C(app.example.com)). Required when I(type=SNI).
-      The domain must already point at the project's target with a CNAME record.
+      The domain must already have a CNAME record to C(<project_id>.lb.betteredge.cloud).
     type: str
   proxy_protocol:
     description: Whether to send a PROXY v2 header to the backends so they see the real client address.
