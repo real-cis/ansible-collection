@@ -14,5 +14,5 @@
       register: project_result
 
     - name: Show created project
-      debug:
+      ansible.builtin.debug:
         msg: "{{ project_result.msg }} (project_id: {{ project_result.project_id }})"

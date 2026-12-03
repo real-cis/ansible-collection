@@ -6,7 +6,7 @@
 
   tasks:
     - name: Notify about wait time
-      debug:
+      ansible.builtin.debug:
         msg: "Creating TED, this may take a few minutes."
 
     - name: Create a new Trusted Execution Domain (TED)
@@ -28,5 +28,5 @@
       register: vm_result
 
     - name: Show VM details
-      debug:
+      ansible.builtin.debug:
         var: vm_result.vm_details

@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: update_loadbalancer_rule_backends
+short_description: Replace the backends of a load balancing rule
 description:
   - Replaces the backend TEDs of an existing load balancing rule. Other settings are fixed at
     creation; to change them, delete and recreate the rule.
@@ -41,13 +44,13 @@ options:
     type: int
     default: 30
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
 - name: Set the backends for a load balancing rule
   realcis.betteredge.update_loadbalancer_rule_backends:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     project_id: "cc8882e2-baf0-4493-aec6-15f79fc5eb6b"
     rule_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
@@ -110,6 +113,7 @@ conflicting_rule_id:
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api, fail_on_lb_vm_port_conflict, format_lb_rule
 
+
 def run_module():
     module_args = dict(
         platform_url=dict(type='str', required=True),
@@ -142,6 +146,7 @@ def run_module():
     updated_rule = call_betteredge_api(module, f"/api/loadbalancer/rules/{rule_id}/backends", 'PUT', data=data)
 
     module.exit_json(changed=True, rule=format_lb_rule(updated_rule or {}), msg="Load balancing rule backends updated.")
+
 
 if __name__ == '__main__':
     run_module()

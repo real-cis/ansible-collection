@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: update_ted_description
+short_description: Update the description of a TED
 description:
   - Changes the description of an existing Trusted Execution Domain (TED). The description is the
     only TED setting that can be changed after creation.
@@ -31,7 +34,7 @@ options:
     type: str
     required: true
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
@@ -53,6 +56,7 @@ description:
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api
 
+
 def run_module():
     module_args = dict(
         platform_url=dict(type='str', required=True),
@@ -72,6 +76,7 @@ def run_module():
     updated = call_betteredge_api(module, f"/api/vms/{vm_id}", 'PATCH', data={"description": description}) or {}
 
     module.exit_json(changed=True, description=updated.get('description', description), msg="TED description successfully updated.")
+
 
 if __name__ == '__main__':
     run_module()

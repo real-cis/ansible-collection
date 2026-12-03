@@ -22,9 +22,9 @@
       register: config_response
 
     - name: Show rules
-      debug:
+      ansible.builtin.debug:
         var: rules_response.json
 
     - name: Show load balancer config
-      debug:
+      ansible.builtin.debug:
         var: config_response.json

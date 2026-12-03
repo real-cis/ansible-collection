@@ -6,7 +6,7 @@
 
   tasks:
     - name: Notify about wait time
-      debug:
+      ansible.builtin.debug:
         msg: "Removing TED, this may take a few minutes."
 
     - name: Delete a Trusted Execution Domain (TED)
@@ -18,5 +18,5 @@
       register: vm_result
 
     - name: Show removed VM details
-      debug:
+      ansible.builtin.debug:
         msg: "{{ vm_result.msg }} (vm_id: {{ vm_result.vm_id }})"

@@ -22,7 +22,7 @@
       register: modules_response
 
     - name: Show modules and their servers
-      debug:
+      ansible.builtin.debug:
         msg: >-
           module_id: {{ item.moduleId }} - {{ item.name }} ({{ item.location }})
           | servers: {{ item.servers | map(attribute='hostname') | zip(item.servers | map(attribute='serverId')) | list }}

@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: create_ted
+short_description: Create a TED
 description:
   - Create a Trusted Execution Domain (TED) on the BetterEdge platform
 options:
@@ -72,13 +75,13 @@ options:
     type: bool
     default: true
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
 - name: Create a new Trusted Execution Domain (TED)
   realcis.betteredge.create_ted:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     project_id: "cc8882e2-baf0-4493-aec6-15f79fc5eb6b"
     os_name: "Ubuntu-26"
@@ -93,7 +96,7 @@ EXAMPLES = r'''
 
 - name: Create a new TED on a specific module and server
   realcis.betteredge.create_ted:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     project_id: "cc8882e2-baf0-4493-aec6-15f79fc5eb6b"
     os_name: "Ubuntu-26"
@@ -119,24 +122,25 @@ vm_details:
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api, poll_job
 
+
 def run_module():
-    module_args=dict(
-            platform_url=dict(type='str', required=True),
-            api_token=dict(type='str', no_log=True, required=True),
-            project_id=dict(type='str', required=True),
-            os_name=dict(type='str', required=True),
-            password=dict(type='str', no_log=True, required=True),
-            description=dict(type='str', required=True),
-            vcpu=dict(type='int', required=True),
-            memory_gb=dict(type='int', required=True),
-            storage_gb=dict(type='int', required=True),
-            include_ssh_keys=dict(type='bool', default=False),
-            public_ssh_keys=dict(type='list', elements='str', default=[]),
-            module_id=dict(type='str'),
-            server_id=dict(type='str'),
-            job_wait=dict(type='bool', default=True)
+    module_args = dict(
+        platform_url=dict(type='str', required=True),
+        api_token=dict(type='str', no_log=True, required=True),
+        project_id=dict(type='str', required=True),
+        os_name=dict(type='str', required=True),
+        password=dict(type='str', no_log=True, required=True),
+        description=dict(type='str', required=True),
+        vcpu=dict(type='int', required=True),
+        memory_gb=dict(type='int', required=True),
+        storage_gb=dict(type='int', required=True),
+        include_ssh_keys=dict(type='bool', default=False),
+        public_ssh_keys=dict(type='list', elements='str', default=[], no_log=False),
+        module_id=dict(type='str'),
+        server_id=dict(type='str'),
+        job_wait=dict(type='bool', default=True)
     )
-    module=AnsibleModule(argument_spec=module_args)
+    module = AnsibleModule(argument_spec=module_args)
 
     if module.params['include_ssh_keys'] and not module.params['public_ssh_keys']:
         module.fail_json(msg="SSH key list is empty.")
@@ -163,13 +167,13 @@ def run_module():
 
     if module.params['vcpu'] not in config.get('cpuOptions', []):
         module.fail_json(msg=f"Invalid vCPU. Please choose from: {config.get('cpuOptions')}")
-    
+
     if module.params['memory_gb'] not in config.get('memorySizeOptionsGB', []):
         module.fail_json(msg=f"Invalid memory size. Please choose from: {config.get('memorySizeOptionsGB')}")
 
     if module.params['storage_gb'] not in config.get('storageSizeOptionsGB', []):
         module.fail_json(msg=f"Invalid storage size. Please choose from: {config.get('storageSizeOptionsGB')}")
-    
+
     if module.params['os_name'] not in config.get('osOptions', []):
         module.fail_json(msg=f"Invalid OS. Please choose from: {config.get('osOptions')}")
 
@@ -186,6 +190,7 @@ def run_module():
         module.exit_json(changed=True, vm_details=vm_status, msg="TED successfully created.")
 
     poll_job(module, job_id, "TED creation failed.", on_completed)
+
 
 if __name__ == '__main__':
     run_module()

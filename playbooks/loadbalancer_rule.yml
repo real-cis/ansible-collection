@@ -6,7 +6,7 @@
 
   tasks:
     - name: Validate lb_action
-      assert:
+      ansible.builtin.assert:
         that:
           - lb_action in ['create', 'update_backends', 'delete']
         fail_msg: "lb_action must be one of: create, update_backends, delete"
@@ -47,16 +47,16 @@
       register: delete_result
 
     - name: Show created rule
-      debug:
+      ansible.builtin.debug:
         var: create_result.rule
       when: lb_action == 'create'
 
     - name: Show updated rule
-      debug:
+      ansible.builtin.debug:
         var: update_result.rule
       when: lb_action == 'update_backends'
 
     - name: Show delete result
-      debug:
+      ansible.builtin.debug:
         msg: "{{ delete_result.msg }}"
       when: lb_action == 'delete'

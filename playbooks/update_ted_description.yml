@@ -14,5 +14,5 @@
       register: ted_result
 
     - name: Show result
-      debug:
+      ansible.builtin.debug:
         msg: "{{ ted_result.msg }} (description: {{ ted_result.description }})"

@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: delete_loadbalancer_rule
+short_description: Delete a load balancing rule
 description:
   - Deletes a load balancing rule on the BetterEdge platform. Returns C(changed=false) if it no
     longer exists.
@@ -30,13 +33,13 @@ options:
     type: int
     default: 30
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
 - name: Delete a load balancing rule
   realcis.betteredge.delete_loadbalancer_rule:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     rule_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
 '''
@@ -50,6 +53,7 @@ rule_id:
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible.module_utils.urls import fetch_url
+
 
 def run_module():
     module_args = dict(
@@ -85,6 +89,7 @@ def run_module():
         )
 
     module.exit_json(changed=True, rule_id=rule_id, msg="Load balancing rule successfully deleted.")
+
 
 if __name__ == '__main__':
     run_module()

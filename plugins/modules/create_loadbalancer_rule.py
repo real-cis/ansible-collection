@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: create_loadbalancer_rule
+short_description: Create a load balancing rule
 description:
   - Creates a load balancing rule on the BetterEdge platform, distributing traffic across one
     or more TED backends.
@@ -65,13 +68,13 @@ options:
     type: int
     default: 30
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
 - name: Create a TCP load balancing rule across two TEDs
   realcis.betteredge.create_loadbalancer_rule:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     project_id: "cc8882e2-baf0-4493-aec6-15f79fc5eb6b"
     type: TCP
@@ -83,7 +86,7 @@ EXAMPLES = r'''
 
 - name: Create an SNI load balancing rule for a domain
   realcis.betteredge.create_loadbalancer_rule:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     project_id: "cc8882e2-baf0-4493-aec6-15f79fc5eb6b"
     type: SNI
@@ -149,8 +152,10 @@ conflicting_rule_id:
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api, fail_on_lb_vm_port_conflict, format_lb_rule
 
+
 def _backend_vm_ids(rule):
     return set(b.get("vmId") for b in rule.get("backends") or [])
+
 
 def _find_existing_rule(module):
     params = module.params
@@ -183,6 +188,7 @@ def _find_existing_rule(module):
     fail_on_lb_vm_port_conflict(module, rules, params['backend_port'], desired_vm_ids)
     return None
 
+
 def run_module():
     module_args = dict(
         platform_url=dict(type='str', required=True),
@@ -193,7 +199,7 @@ def run_module():
         frontend_port=dict(type='int'),
         backend_port=dict(type='int', required=True),
         backend_vm_ids=dict(type='list', elements='str', required=True),
-        sni_key=dict(type='str'),
+        sni_key=dict(type='str', no_log=False),
         proxy_protocol=dict(type='bool', default=False),
     )
     module = AnsibleModule(
@@ -232,6 +238,7 @@ def run_module():
     rule = call_betteredge_api(module, "/api/loadbalancer/rules", 'POST', data=data)
 
     module.exit_json(changed=True, rule=format_lb_rule(rule or {}), msg="Load balancing rule created.")
+
 
 if __name__ == '__main__':
     run_module()

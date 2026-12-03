@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: update_ted_ssh_proxy
+short_description: Enable or disable SSH proxy access of a TED
 description:
   - Enables or disables SSH Proxy Access on a Trusted Execution Domain (TED).
 options:
@@ -30,20 +33,20 @@ options:
     choices: [present, absent]
     default: present
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
 - name: Enable SSH proxy access on a TED
   realcis.betteredge.update_ted_ssh_proxy:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     vm_id: "9bf980e3-f691-4edf-b43a-eefc25f8c9f5"
     state: present
 
 - name: Disable SSH proxy access on a TED
   realcis.betteredge.update_ted_ssh_proxy:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     vm_id: "9bf980e3-f691-4edf-b43a-eefc25f8c9f5"
     state: absent
@@ -78,6 +81,7 @@ from ansible.module_utils.basic import AnsibleModule
 from ansible.module_utils.urls import fetch_url
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api
 
+
 def _format_ssh_proxy(proxy):
     return {
         "frontend_port": proxy.get("frontendPort"),
@@ -86,6 +90,7 @@ def _format_ssh_proxy(proxy):
         "status": proxy.get("status"),
         "ssh_command": "ssh -p {0} linux@{1}".format(proxy.get("frontendPort"), proxy.get("loadBalancerIpv4")),
     }
+
 
 def _lookup_vm(module, vm_id):
     endpoint = f"/api/lookup/vms/{vm_id}"
@@ -101,6 +106,7 @@ def _lookup_vm(module, vm_id):
         )
     body = response.read()
     return json.loads(body) if body else {}
+
 
 def run_module():
     module_args = dict(
@@ -139,6 +145,7 @@ def run_module():
         )
 
     module.exit_json(changed=True, ssh_proxy={}, msg="SSH proxy access disabled.")
+
 
 if __name__ == '__main__':
     run_module()

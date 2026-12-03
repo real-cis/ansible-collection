@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: update_project
+short_description: Update a BetterEdge project
 description:
   - Changes the name and/or description of an existing project on the BetterEdge platform.
   - Options that are omitted keep their current value. Returns C(changed=false) when the project
@@ -33,7 +36,7 @@ options:
     description: New free-text description for the project.
     type: str
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
@@ -72,6 +75,7 @@ project:
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api
 
+
 def run_module():
     module_args = dict(
         platform_url=dict(type='str', required=True),
@@ -103,6 +107,7 @@ def run_module():
     call_betteredge_api(module, "/api/project", 'PATCH', data=data)
 
     module.exit_json(changed=True, project=project, msg="Project successfully updated.")
+
 
 if __name__ == '__main__':
     run_module()

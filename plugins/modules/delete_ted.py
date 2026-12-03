@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: delete_ted
+short_description: Delete a TED
 description:
   - Delete a Trusted Execution Domain (TED) on the BetterEdge platform
   - Idempotent - if the VM no longer exists, returns C(changed=false) instead of failing.
@@ -30,13 +33,13 @@ options:
     type: bool
     default: true
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
 - name: Delete a Trusted Execution Domain (TED)
   realcis.betteredge.delete_ted:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     vm_id: "9bf980e3-f691-4edf-b43a-eefc25f8c9f5"
     job_wait: true
@@ -53,14 +56,15 @@ vm_id:
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api, vm_still_exists, poll_job
 
+
 def run_module():
-    module_args=dict(
-            platform_url=dict(type='str', required=True),
-            api_token=dict(type='str', no_log=True, required=True),
-            vm_id=dict(type='str', required=True),
-            job_wait=dict(type='bool', default=True)
+    module_args = dict(
+        platform_url=dict(type='str', required=True),
+        api_token=dict(type='str', no_log=True, required=True),
+        vm_id=dict(type='str', required=True),
+        job_wait=dict(type='bool', default=True)
     )
-    module=AnsibleModule(argument_spec=module_args)
+    module = AnsibleModule(argument_spec=module_args)
 
     if not vm_still_exists(module, module.params['vm_id']):
         module.exit_json(changed=False, vm_id=module.params['vm_id'], msg="TED was already deleted.")
@@ -80,6 +84,7 @@ def run_module():
             module.exit_json(changed=True, vm_id=module.params['vm_id'], msg="TED successfully deleted.")
 
     poll_job(module, job_id, "TED deletion failed.", on_completed, success_check=check_deleted)
+
 
 if __name__ == '__main__':
     run_module()

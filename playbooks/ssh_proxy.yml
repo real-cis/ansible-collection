@@ -6,7 +6,7 @@
 
   tasks:
     - name: Notify about the requested change
-      debug:
+      ansible.builtin.debug:
         msg: "Setting SSH proxy access on TED {{ vm_id }} ({{ state | default('present') }})."
 
     - name: Enable or disable SSH proxy access
@@ -18,5 +18,5 @@
       register: ssh_proxy_result
 
     - name: Show SSH proxy details
-      debug:
+      ansible.builtin.debug:
         var: ssh_proxy_result.ssh_proxy

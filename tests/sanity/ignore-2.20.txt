@@ -1,0 +1,16 @@
+plugins/inventory/teds.py validate-modules:missing-gplv3-license
+plugins/modules/create_loadbalancer_rule.py validate-modules:missing-gplv3-license
+plugins/modules/create_project.py validate-modules:missing-gplv3-license
+plugins/modules/create_ted.py validate-modules:missing-gplv3-license
+plugins/modules/delete_loadbalancer_rule.py validate-modules:missing-gplv3-license
+plugins/modules/delete_project.py validate-modules:missing-gplv3-license
+plugins/modules/delete_ted.py validate-modules:missing-gplv3-license
+plugins/modules/update_loadbalancer_rule_backends.py validate-modules:missing-gplv3-license
+plugins/modules/update_project.py validate-modules:missing-gplv3-license
+plugins/modules/update_ted_description.py validate-modules:missing-gplv3-license
+plugins/modules/update_ted_port_forwarding.py validate-modules:missing-gplv3-license
+plugins/modules/update_ted_ssh_proxy.py validate-modules:missing-gplv3-license
+plugins/modules/wireguard_config.py validate-modules:missing-gplv3-license
+plugins/modules/wireguard_handshakes.py validate-modules:missing-gplv3-license
+plugins/modules/wireguard_keypair.py validate-modules:missing-gplv3-license
+plugins/modules/wireguard_peers_info.py validate-modules:missing-gplv3-license

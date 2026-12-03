@@ -15,5 +15,5 @@
       register: project_result
 
     - name: Show updated project
-      debug:
+      ansible.builtin.debug:
         msg: "{{ project_result.msg }} ({{ project_result.project }})"

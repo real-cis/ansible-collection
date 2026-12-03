@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: create_project
+short_description: Create a BetterEdge project
 description:
   - Create a project on the BetterEdge platform.
 options:
@@ -29,7 +32,7 @@ options:
     type: str
     default: ''
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
@@ -52,14 +55,15 @@ project_id:
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api
 
+
 def run_module():
-    module_args=dict(
-            platform_url=dict(type='str', required=True),
-            api_token=dict(type='str', no_log=True, required=True),
-            name=dict(type='str', required=True),
-            description=dict(type='str', default='')
+    module_args = dict(
+        platform_url=dict(type='str', required=True),
+        api_token=dict(type='str', no_log=True, required=True),
+        name=dict(type='str', required=True),
+        description=dict(type='str', default='')
     )
-    module=AnsibleModule(argument_spec=module_args)
+    module = AnsibleModule(argument_spec=module_args)
 
     data = {
         "name": module.params['name'],
@@ -69,6 +73,7 @@ def run_module():
     project_id = call_betteredge_api(module, '/api/project', 'POST', data=data)
 
     module.exit_json(changed=True, project_id=project_id, msg="Project successfully created.")
+
 
 if __name__ == '__main__':
     run_module()

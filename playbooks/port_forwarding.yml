@@ -6,7 +6,7 @@
 
   tasks:
     - name: Notify about wait time
-      debug:
+      ansible.builtin.debug:
         msg: "Updating port forwarding rules ({{ action }} port {{ port }}/{{ protocol | default('tcp') }})."
 
     - name: Add, remove or update a port forwarding rule
@@ -22,5 +22,5 @@
       register: pf_result
 
     - name: Show port forwarding rules
-      debug:
+      ansible.builtin.debug:
         var: pf_result.port_forwarding_rules

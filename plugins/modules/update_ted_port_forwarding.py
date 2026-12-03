@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # Copyright: real-cis <info@real-cis.com>
+# GNU General Public License v2.0+ (see https://www.gnu.org/licenses/gpl-2.0.txt)
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
@@ -9,6 +11,7 @@ __metaclass__ = type
 DOCUMENTATION = r'''
 ---
 module: update_ted_port_forwarding
+short_description: Manage the port forwarding rules of a TED
 description:
   - Adds, removes, or updates a port forwarding rule on an existing Trusted Execution Domain (TED).
 options:
@@ -46,13 +49,13 @@ options:
     type: bool
     default: true
 author:
-  - real-cis
+  - real-cis (@real-cis)
 '''
 
 EXAMPLES = r'''
 - name: Add a port forwarding rule
   realcis.betteredge.update_ted_port_forwarding:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     vm_id: "9bf980e3-f691-4edf-b43a-eefc25f8c9f5"
     action: add
@@ -61,7 +64,7 @@ EXAMPLES = r'''
 
 - name: Remove a port forwarding rule
   realcis.betteredge.update_ted_port_forwarding:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     vm_id: "9bf980e3-f691-4edf-b43a-eefc25f8c9f5"
     action: remove
@@ -69,7 +72,7 @@ EXAMPLES = r'''
 
 - name: Move a rule from port 22 to port 8443
   realcis.betteredge.update_ted_port_forwarding:
-    platform_url: "https://platform.betteredge.cloud:4000"
+    platform_url: "https://platform.betteredge.eu:4000"
     api_token: "{{ lookup('env', 'BETTEREDGE_API_TOKEN') }}"
     vm_id: "9bf980e3-f691-4edf-b43a-eefc25f8c9f5"
     action: update
@@ -88,18 +91,19 @@ port_forwarding_rules:
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.realcis.betteredge.plugins.module_utils.betteredge_api import call_betteredge_api, poll_job
 
+
 def run_module():
-    module_args=dict(
-            platform_url=dict(type='str', required=True),
-            api_token=dict(type='str', no_log=True, required=True),
-            vm_id=dict(type='str', required=True),
-            action=dict(type='str', required=True, choices=['add', 'remove', 'update']),
-            port=dict(type='str', required=True),
-            protocol=dict(type='str', choices=['tcp', 'udp'], default='tcp'),
-            old_port=dict(type='str'),
-            job_wait=dict(type='bool', default=True)
+    module_args = dict(
+        platform_url=dict(type='str', required=True),
+        api_token=dict(type='str', no_log=True, required=True),
+        vm_id=dict(type='str', required=True),
+        action=dict(type='str', required=True, choices=['add', 'remove', 'update']),
+        port=dict(type='str', required=True),
+        protocol=dict(type='str', choices=['tcp', 'udp'], default='tcp'),
+        old_port=dict(type='str'),
+        job_wait=dict(type='bool', default=True)
     )
-    module=AnsibleModule(
+    module = AnsibleModule(
         argument_spec=module_args,
         required_if=[('action', 'update', ['old_port'])]
     )
@@ -139,6 +143,7 @@ def run_module():
         )
 
     poll_job(module, job_id, "Port forwarding update failed.", on_completed)
+
 
 if __name__ == '__main__':
     run_module()

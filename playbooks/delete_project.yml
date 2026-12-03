@@ -13,5 +13,5 @@
       register: project_result
 
     - name: Show delete result
-      debug:
+      ansible.builtin.debug:
         msg: "{{ project_result.msg }} (project_id: {{ project_result.project_id }})"
