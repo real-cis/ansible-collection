@@ -1,0 +1,19 @@
+plugin: realcis.betteredge.teds
+clusters:
+  a:
+    interface: wg0
+    listen_port: 51820
+    subnet: 10.200.0.0/24
+    ted_ids:
+      - 00000000-0000-4000-8000-000000000001
+      - 00000000-0000-4000-8000-000000000002
+      - 00000000-0000-4000-8000-000000000003
+  b:
+    interface: wg1
+    listen_port: 51821
+    subnet: 10.201.0.0/24
+    ted_ids:
+      - 00000000-0000-4000-8000-000000000001
+      - 00000000-0000-4000-8000-000000000004
+compose:
+  ansible_python_interpreter: "'auto_silent'"

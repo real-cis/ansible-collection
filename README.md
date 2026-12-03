@@ -30,7 +30,7 @@ Ansible collection to manage projects and Trusted Execution Domains (TEDs) on th
 
 ```bash
 ansible-galaxy collection build --force
-ansible-galaxy collection install realcis-betteredge-1.0.0.tar.gz --force
+ansible-galaxy collection install realcis-betteredge-1.1.0.tar.gz --force
 ```
 
 ### Option 2: Install directly from the git repository
@@ -198,6 +198,65 @@ Deletes a load balancing rule. Returns `changed=false` if it no longer exists.
 | `api_token` | yes | API token (`X-Token` header). |
 | `rule_id` | yes | UUID of the load balancing rule to delete. |
 | `timeout` | no (default `30`) | Timeout in seconds for each HTTP request to the BetterEdge API. |
+
+### `realcis.betteredge.wireguard_peers_info`
+
+Returns how each TED reaches the others: over the project VXLAN or over public IPv6.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `platform_url` | yes | Base URL of the BetterEdge API. |
+| `api_token` | yes | API token (`X-Token` header). |
+| `vm_ids` | yes | TED UUIDs. |
+| `timeout` | no (default `30`) | Timeout in seconds for each HTTP request to the BetterEdge API. |
+
+### `realcis.betteredge.wireguard_keypair`
+
+Creates the WireGuard key pair on a TED if missing and returns the public key.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `interface` | yes | WireGuard interface. |
+| `config_dir` | no (default `/etc/wireguard`) | Directory of the key and config. |
+
+### `realcis.betteredge.wireguard_config`
+
+Writes the WireGuard config of a TED. Peers are tracked by TED UUID.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `interface` | yes | WireGuard interface. |
+| `address` | for a new config | Tunnel address in CIDR notation. |
+| `listen_port` | for a new config | UDP listen port. |
+| `peers` | no (default `[]`) | Peers with `vm_id`, `public_key`, `allowed_ips`, `endpoint` and `persistent_keepalive`. |
+| `teardown` | no (default `false`) | Remove managed peers not in `peers`. |
+| `remove_peers` | no (default `[]`) | TED UUIDs of the peers to remove. |
+| `config_dir` | no (default `/etc/wireguard`) | Directory of the key and config. |
+
+### `realcis.betteredge.wireguard_handshakes`
+
+Triggers and checks the handshake with each peer of a TED.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `interface` | yes | WireGuard interface. |
+| `peers` | yes | Peers, as in `wireguard_config`. |
+| `timeout` | no (default `15`) | Seconds to wait for the handshakes. |
+
+### Inventory plugin `realcis.betteredge.teds`
+
+Builds an inventory from TED UUIDs. The file name must end in `betteredge.yml` or `teds.yml`.
+
+| Option | Required | Description |
+|---|---|---|
+| `ted_ids` | one of `ted_ids` / `clusters` | TED UUIDs. |
+| `clusters` | one of `ted_ids` / `clusters` | WireGuard clusters by name, each with `ted_ids`, `interface`, `listen_port` and `subnet`. |
+| `platform_url` | yes (or `BETTEREDGE_PLATFORM_URL`) | Base URL of the BetterEdge API. |
+| `api_token` | yes (or `BETTEREDGE_API_TOKEN`) | API token. |
+| `group` | no (default `betteredge_teds`) | Group of all TEDs. |
+| `connect_via` | no (default `ipv6`) | `ipv6`, `ssh_proxy` or `none`. |
+| `ipv6_field` | no (default `ipv6Address`) | Field of the VM lookup with the TED's IPv6. |
+| `ansible_user` | no (default `linux`) | SSH user. |
 
 ## Usage
 
@@ -395,4 +454,71 @@ ansible-playbook playbooks/loadbalancer_rule.yml \
 
 ```bash
 ansible-playbook playbooks/list_loadbalancer_rules.yml -e "project_id=<uuid-of-the-project>"
+```
+
+### WireGuard cluster
+
+Builds a full-mesh WireGuard network between TEDs. Each cluster is defined in the inventory and run with
+`wg_cluster`:
+
+```yaml
+plugin: realcis.betteredge.teds
+clusters:
+  a:
+    interface: wg0
+    listen_port: 51820
+    subnet: 10.200.0.0/24
+    ted_ids:
+      - <uuid-of-ted-1>
+      - <uuid-of-ted-2>
+  b:
+    interface: wg1
+    listen_port: 51821
+    subnet: 10.201.0.0/24
+    ted_ids:
+      - <uuid-of-ted-2>
+      - <uuid-of-ted-3>
+```
+
+```bash
+ansible-playbook playbooks/wireguard_cluster.yml -i playbooks/inventory/wireguard.betteredge.yml -e wg_cluster=a
+```
+
+Clusters that share a TED need their own interface, port and subnet.
+
+| Variable | Default | Description |
+|---|---|---|
+| `wg_cluster` | unset | Cluster to run. |
+| `wg_subnet` | from the cluster | Subnet of the tunnel addresses. |
+| `wg_listen_port` | from the cluster | UDP port. |
+| `wg_interface` | from the cluster | WireGuard interface. |
+| `wg_address` | allocated | Tunnel address of a TED. |
+| `wg_persistent_keepalive` | `0` | Keepalive interval in seconds. |
+| `wg_teardown` | `false` | Remove peers that aren't part of the run. |
+| `wg_state` | `present` | `absent` removes WireGuard from the TEDs of the run. |
+| `wg_manage_port_forwarding` | `true` | Manage the port forwarding rule. |
+| `wg_inventory_export` | unset | Path to save the cluster as a YAML inventory. |
+| `wg_verify_handshakes` | `true` | Check the handshakes. |
+| `wg_require_handshakes` | `false` | Fail if a link has no handshake. |
+| `wg_handshake_timeout` | `15` | Seconds to wait for the handshakes. |
+| `wg_hosts` | `wg_<wg_cluster>` | Host pattern. |
+
+#### Add TEDs
+
+Add the UUIDs to the cluster and re-run.
+
+#### Remove TEDs
+
+```bash
+ansible-playbook playbooks/wireguard_cluster.yml -i playbooks/inventory/wireguard.betteredge.yml -e wg_cluster=a -e wg_state=absent --limit '<uuid-of-ted>'
+```
+
+The TED is also removed from the peers of the rest of the cluster. Then remove the UUID from the cluster.
+
+A TED deleted from the platform is skipped with a warning and removed from the peers on the next run.
+
+#### Remove a cluster
+
+```bash
+ansible-playbook playbooks/wireguard_cluster.yml -i playbooks/inventory/wireguard.betteredge.yml -e wg_cluster=a -e wg_state=absent
 ```

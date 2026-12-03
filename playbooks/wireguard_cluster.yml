@@ -1,0 +1,337 @@
+---
+- name: Check the cluster name
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Check wg_cluster
+      ansible.builtin.assert:
+        that: ('wg_' ~ wg_cluster) in groups
+        fail_msg: "Unknown cluster {{ wg_cluster }}, or the inventory didn't load."
+        quiet: true
+      when: wg_cluster is defined
+
+- name: WireGuard cluster
+  hosts: "{{ wg_hosts | default(('wg_' ~ wg_cluster) if wg_cluster is defined else 'betteredge_teds') }}"
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  strategy: linear
+
+  vars:
+    wg_service_unavailable: "{{ ansible_check_mode and (wg_package.changed | default(false)) }}"
+    wg_vm_ids: "{{ ansible_play_hosts | map('extract', hostvars, 'wg_vm_id') | list }}"
+
+  tasks:
+    - name: Resolve settings
+      ansible.builtin.set_fact:
+        wg_vm_id: "{{ betteredge_vm_id | default(inventory_hostname) | lower }}"
+        betteredge_platform_url: "{{ betteredge_platform_url | default(lookup('env', 'BETTEREDGE_PLATFORM_URL')) }}"
+        betteredge_api_token: "{{ betteredge_api_token | default(lookup('env', 'BETTEREDGE_API_TOKEN')) }}"
+        wg_interface: "{{ wg_interface | default(_cluster.interface | default('')) }}"
+        wg_config_dir: "{{ wg_config_dir | default('/etc/wireguard') }}"
+        wg_listen_port: "{{ wg_listen_port | default(_cluster.listen_port | default(0)) | int }}"
+        wg_subnet: "{{ wg_subnet | default(_cluster.subnet | default('')) }}"
+        wg_persistent_keepalive: "{{ wg_persistent_keepalive | default(0) | int }}"
+        wg_teardown: "{{ wg_teardown | default(false) | bool }}"
+        wg_manage_port_forwarding: "{{ wg_manage_port_forwarding | default(true) | bool }}"
+        wg_verify_handshakes: "{{ wg_verify_handshakes | default(true) | bool }}"
+        wg_require_handshakes: "{{ wg_require_handshakes | default(false) | bool }}"
+        wg_handshake_timeout: "{{ wg_handshake_timeout | default(15) | int }}"
+        wg_state: "{{ wg_state | default('present') }}"
+        wg_deleted_ted_ids: "{{ wg_deleted_ted_ids | default(_cluster.deleted_ted_ids | default([])) }}"
+      vars:
+        _cluster: "{{ wg_clusters[wg_cluster] if wg_cluster is defined and wg_cluster in wg_clusters | default({}) else {} }}"
+      no_log: true
+
+    - name: Require wg_cluster with a clusters inventory
+      ansible.builtin.assert:
+        that: wg_clusters is not defined or wg_cluster is defined
+        fail_msg: "Pick a cluster with -e wg_cluster: {{ wg_clusters | default({}) | list | join(', ') }}."
+        quiet: true
+
+    - name: Check the cluster settings
+      ansible.builtin.assert:
+        that:
+          - wg_interface | length > 0
+          - wg_listen_port | int > 0
+          - wg_subnet | length > 0
+        fail_msg: "Set wg_interface, wg_listen_port and wg_subnet."
+        quiet: true
+
+    - name: Check wg_state
+      ansible.builtin.assert:
+        that: wg_state in ['present', 'absent']
+        fail_msg: "wg_state must be present or absent, got {{ wg_state }}."
+        quiet: true
+
+    - name: Look for the WireGuard config
+      ansible.builtin.stat:
+        path: "{{ wg_config_dir }}/{{ wg_interface }}.conf"
+      register: wg_conf_file
+      when: wg_state == 'absent'
+
+    - name: Stop and disable the interface
+      ansible.builtin.systemd_service:
+        name: "wg-quick@{{ wg_interface }}"
+        state: stopped
+        enabled: false
+      when: wg_state == 'absent' and wg_conf_file.stat.exists
+
+    - name: Remove the config and the key
+      ansible.builtin.file:
+        path: "{{ wg_config_dir }}/{{ item }}"
+        state: absent
+      loop:
+        - "{{ wg_interface }}.conf"
+        - "{{ wg_interface }}.key"
+      when: wg_state == 'absent'
+
+    - name: Remove the WireGuard port forwarding
+      realcis.betteredge.update_ted_port_forwarding:
+        platform_url: "{{ betteredge_platform_url }}"
+        api_token: "{{ betteredge_api_token }}"
+        vm_id: "{{ wg_vm_id }}"
+        action: remove
+        port: "{{ wg_listen_port | string }}"
+        protocol: udp
+      delegate_to: localhost
+      become: false
+      when: wg_state == 'absent' and wg_manage_port_forwarding | bool
+      tags: [port_forwarding]
+
+    - name: Remove the TEDs from the rest of the cluster
+      realcis.betteredge.wireguard_config:
+        interface: "{{ wg_interface }}"
+        config_dir: "{{ hostvars[item].wg_config_dir | default('/etc/wireguard') }}"
+        remove_peers: "{{ wg_vm_ids + wg_deleted_ted_ids }}"
+      delegate_to: "{{ item }}"
+      loop: "{{ _rest }}"
+      register: wg_rest
+      run_once: true
+      vars:
+        _pattern: "{{ wg_hosts | default(('wg_' ~ wg_cluster) if wg_cluster is defined else 'betteredge_teds') }}"
+        _rest: "{{ query('ansible.builtin.inventory_hostnames', _pattern) | difference(ansible_play_hosts_all) }}"
+      when: wg_state == 'absent'
+
+    - name: Reload peers on the rest of the cluster
+      ansible.builtin.systemd_service:
+        name: "wg-quick@{{ wg_interface }}"
+        state: reloaded
+      delegate_to: "{{ item.item }}"
+      loop: "{{ wg_rest.results | default([]) | selectattr('changed') | list }}"
+      loop_control:
+        label: "{{ item.item }}"
+      run_once: true
+      when: wg_state == 'absent' and not ansible_check_mode
+
+    - name: Stop here when removing
+      ansible.builtin.meta: end_host
+      when: wg_state == 'absent'
+
+    - name: Refuse teardown on a partial run
+      ansible.builtin.assert:
+        that: ansible_limit is not defined
+        fail_msg: "wg_teardown can't be used with --limit."
+      run_once: true
+      when: wg_teardown | bool
+
+    - name: Read the routes of the TED
+      ansible.builtin.command: "ip -{{ '6' if ':' in wg_subnet else '4' }} route show table main"
+      register: wg_routes
+      changed_when: false
+      check_mode: false
+
+    - name: Refuse a subnet used by another network
+      ansible.builtin.assert:
+        that: _conflicts | length == 0
+        fail_msg: "wg_subnet {{ wg_subnet }} overlaps {{ _conflicts | join(', ') }}."
+        quiet: true
+      vars:
+        _conflicts: "{{ wg_routes.stdout_lines | realcis.betteredge.wg_route_conflicts(wg_subnet, wg_interface) }}"
+
+    - name: Get the peer table from the control plane
+      realcis.betteredge.wireguard_peers_info:
+        platform_url: "{{ betteredge_platform_url }}"
+        api_token: "{{ betteredge_api_token }}"
+        vm_ids: "{{ wg_vm_ids }}"
+      register: wg_peer_table
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Detect package manager
+      ansible.builtin.setup:
+        gather_subset: ['!all', '!min', 'pkg_mgr']
+      tags: [packages]
+
+    - name: Refresh apt package lists
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      check_mode: false
+      changed_when: false
+      when: ansible_facts.pkg_mgr == 'apt'
+      tags: [packages]
+
+    - name: Install wireguard-tools
+      ansible.builtin.package:
+        name: wireguard-tools
+        state: present
+      register: wg_package
+      tags: [packages]
+
+    - name: Ensure key pair
+      realcis.betteredge.wireguard_keypair:
+        interface: "{{ wg_interface }}"
+        config_dir: "{{ wg_config_dir }}"
+      register: wg_key
+
+    - name: Refuse peers from outside the cluster
+      ansible.builtin.assert:
+        that: _outside | length == 0
+        fail_msg: "{{ wg_interface }} has peers outside this run: {{ _outside | join(', ') }}. Use wg_teardown=true to remove them."
+        quiet: true
+      vars:
+        _outside: "{{ wg_key.peer_addresses | default({}, true) | list | reject('in', wg_vm_ids + wg_deleted_ted_ids) | list }}"
+      when: ansible_limit is not defined and not wg_teardown | bool
+
+    - name: Forward the WireGuard port to each TED
+      realcis.betteredge.update_ted_port_forwarding:
+        platform_url: "{{ betteredge_platform_url }}"
+        api_token: "{{ betteredge_api_token }}"
+        vm_id: "{{ wg_vm_id }}"
+        action: add
+        port: "{{ wg_listen_port | string }}"
+        protocol: udp
+      delegate_to: localhost
+      become: false
+      when: wg_manage_port_forwarding | bool
+      tags: [port_forwarding]
+
+    - name: Publish node details to the other nodes
+      ansible.builtin.set_fact:
+        wg_node:
+          vm_id: "{{ wg_vm_id }}"
+          public_key: "{{ wg_key.public_key }}"
+          address: "{{ wg_key.address }}"
+          peer_addresses: "{{ wg_key.peer_addresses }}"
+          wg_address: "{{ wg_address | default(None) }}"
+          listen_port: "{{ wg_listen_port }}"
+
+    - name: Assign tunnel addresses
+      ansible.builtin.set_fact:
+        wg_nodes: "{{ ansible_play_hosts | map('extract', hostvars, 'wg_node') | list }}"
+        wg_addresses: >-
+          {{ ansible_play_hosts | map('extract', hostvars, 'wg_node') | list
+             | realcis.betteredge.wg_allocate_addresses(wg_subnet) }}
+
+    - name: Compute peers
+      ansible.builtin.set_fact:
+        wg_desired_peers: >-
+          {{ wg_nodes | realcis.betteredge.wg_peers(wg_vm_id, wg_peer_table.peers, wg_addresses,
+             wg_persistent_keepalive | int) }}
+
+    - name: Write WireGuard config
+      realcis.betteredge.wireguard_config:
+        interface: "{{ wg_interface }}"
+        config_dir: "{{ wg_config_dir }}"
+        address: "{{ wg_addresses[wg_vm_id] }}"
+        listen_port: "{{ wg_listen_port }}"
+        peers: "{{ wg_desired_peers }}"
+        remove_peers: "{{ wg_deleted_ted_ids }}"
+        teardown: "{{ wg_teardown | bool }}"
+      register: wg_conf
+
+    - name: Enable and start the interface
+      ansible.builtin.systemd_service:
+        name: "wg-quick@{{ wg_interface }}"
+        enabled: true
+        state: started
+      register: wg_service
+      when: not wg_service_unavailable
+      tags: [service]
+
+    - name: Restart the interface
+      ansible.builtin.systemd_service:
+        name: "wg-quick@{{ wg_interface }}"
+        state: restarted
+      when: not wg_service_unavailable and wg_conf.changed and wg_conf.interface_changed and not wg_service.changed
+      tags: [service]
+
+    - name: Reload peers
+      ansible.builtin.systemd_service:
+        name: "wg-quick@{{ wg_interface }}"
+        state: reloaded
+      when: not wg_service_unavailable and wg_conf.changed and not wg_conf.interface_changed and not wg_service.changed
+      tags: [service]
+
+    - name: Check handshakes
+      realcis.betteredge.wireguard_handshakes:
+        interface: "{{ wg_interface }}"
+        peers: "{{ wg_desired_peers }}"
+        timeout: "{{ wg_handshake_timeout }}"
+      register: wg_handshakes
+      when: wg_verify_handshakes | bool and not ansible_check_mode and wg_desired_peers | length > 0
+      tags: [service, verify]
+
+    - name: Collect links without handshake
+      ansible.builtin.set_fact:
+        wg_failed_links: "{{ wg_handshakes.failed_peers | default([]) | realcis.betteredge.wg_links(wg_vm_id) }}"
+      tags: [service, verify]
+
+    - name: Show cluster
+      ansible.builtin.debug:
+        msg:
+          addresses: "{{ wg_addresses }}"
+          projects: "{{ wg_peer_table.projects }}"
+          multi_project: "{{ wg_peer_table.multi_project }}"
+          unresolved_endpoints: "{{ wg_peer_table.unresolved }}"
+          deleted_teds: "{{ wg_deleted_ted_ids }}"
+          links_without_handshake: "{{ ansible_play_hosts | map('extract', hostvars, 'wg_failed_links') | select('defined') | flatten | unique | sort }}"
+      run_once: true
+
+    - name: Require a handshake on every link
+      ansible.builtin.assert:
+        that: _failed | length == 0
+        fail_msg: "Links without a WireGuard handshake: {{ _failed | join(', ') }}"
+        quiet: true
+      vars:
+        _failed: "{{ ansible_play_hosts | map('extract', hostvars, 'wg_failed_links') | select('defined') | flatten | unique }}"
+      run_once: true
+      when: wg_require_handshakes | bool
+      tags: [service, verify]
+
+    - name: Collect inventory entry
+      ansible.builtin.set_fact:
+        wg_export_entry: >-
+          {{ {wg_vm_id: ({
+               'betteredge_vm_id': wg_vm_id,
+               'betteredge_project_id': betteredge_project_id | default(None),
+               'betteredge_description': betteredge_description | default(None),
+               'ansible_host': ansible_host if ansible_host | default(inventory_hostname) != inventory_hostname else None,
+               'ansible_port': ansible_port | default(None),
+               'ansible_user': ansible_user | default(None),
+               'wg_address': wg_addresses[wg_vm_id],
+               'wg_listen_port': wg_listen_port | int,
+               'wg_public_key': wg_key.public_key,
+             } | dict2items | rejectattr('value', 'none') | items2dict)} }}
+      when: wg_inventory_export | default('') | length > 0
+
+    - name: Save cluster inventory
+      vars:
+        _path: "{{ wg_inventory_export | expanduser | realpath }}"
+        _existing: >-
+          {{ ((lookup('ansible.builtin.file', _path) | from_yaml) or {}).all.children.betteredge_teds.hosts | default({})
+             if _path is file else {} }}
+        _hosts: >-
+          {{ ([{} if wg_teardown | bool else _existing]
+              + ansible_play_hosts | map('extract', hostvars, 'wg_export_entry') | list) | combine }}
+      ansible.builtin.copy:
+        dest: "{{ _path }}"
+        mode: "0644"
+        content: |
+          {{ {'all': {'children': {'betteredge_teds': {'hosts': _hosts}}}} | to_nice_yaml(indent=2) }}
+      run_once: true
+      delegate_to: localhost
+      become: false
+      when: wg_inventory_export | default('') | length > 0
